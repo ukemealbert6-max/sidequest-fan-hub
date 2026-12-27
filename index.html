@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10120f">
+  <link rel="icon" href="data:,">
+  <title>SideQuest — your fan hub</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10120f;
+      --panel: #171a16;
+      --panel-2: #1d211b;
+      --line: #2a2e27;
+      --text: #f2f3ed;
+      --muted: #898f82;
+      --lime: #c7f36b;
+      --lime-dark: #29341b;
+      --orange: #fa9468;
+      --blue: #8eafff;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 14px/1.5 "Trebuchet MS", Arial, sans-serif; min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 232px 1fr; }
+    .sidebar {
+      border-right: 1px solid var(--line); padding: 28px 18px; display: flex;
+      flex-direction: column; gap: 38px; background: #121410;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px;
+      color: #10120f; background: var(--lime); font-size: 17px; font-weight: 700;
+    }
+    .brand-name { font: 700 18px "Trebuchet MS", Arial, sans-serif; letter-spacing: -.7px; }
+    .brand-name span { color: var(--lime); }
+    .nav-group-label {
+      color: #687061; font-size: 10px; letter-spacing: 1.7px; font-weight: 700;
+      text-transform: uppercase; padding: 0 12px; margin-bottom: 9px;
+    }
+    .nav { display: grid; gap: 5px; }
+    .nav button {
+      color: #93988d; background: transparent; border: 0; text-align: left; padding: 11px 12px;
+      border-radius: 10px; display: flex; gap: 12px; align-items: center; font-weight: 600;
+      transition: .18s ease;
+    }
+    .nav button:hover { background: #1a1d18; color: var(--text); }
+    .nav button.active { color: var(--lime); background: #232a1d; }
+    .nav-icon { width: 18px; text-align: center; font-size: 15px; }
+    .side-note {
+      margin-top: auto; border: 1px solid var(--line); border-radius: 13px; padding: 14px;
+      color: var(--muted); font-size: 12px; line-height: 1.5;
+    }
+    .side-note strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 4px; }
+    main { min-width: 0; padding: 28px clamp(20px, 4vw, 56px) 48px; max-width: 1600px; width: 100%; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; }
+    .eyebrow { color: var(--muted); font-size: 12px; }
+    .profile { display: flex; align-items: center; gap: 10px; color: #c4c8bd; font-weight: 600; }
+    .avatar {
+      display: grid; place-items: center; height: 34px; width: 34px; border-radius: 50%;
+      color: #17200d; background: #d4f39a; font-size: 11px; font-weight: 700;
+    }
+    .page { display: none; animation: rise .25s ease; }
+    .page.active { display: block; }
+    @keyframes rise { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font: 600 clamp(26px, 3vw, 36px)/1.15 "Trebuchet MS", Arial, sans-serif; letter-spacing: -1.3px; margin-bottom: 8px; }
+    h2 { font: 600 18px "Trebuchet MS", Arial, sans-serif; letter-spacing: -.4px; margin-bottom: 0; }
+    h3 { font-size: 14px; margin-bottom: 0; }
+    .page-intro { color: var(--muted); margin-bottom: 27px; }
+    .hero {
+      min-height: 202px; border: 1px solid #38422c; border-radius: 19px; padding: 29px 32px;
+      background: radial-gradient(ellipse at 85% 25%, #364828 0, transparent 37%), linear-gradient(112deg, #20271a, #171b15 68%);
+      display: flex; align-items: center; justify-content: space-between; overflow: hidden; position: relative;
+    }
+    .hero:after {
+      content: "✳"; position: absolute; right: 8%; top: -65px; font-size: 280px; line-height: 1;
+      color: #c7f36b; opacity: .055; transform: rotate(-15deg); pointer-events: none;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 560px; }
+    .hero-kicker { color: var(--lime); font-size: 11px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; margin-bottom: 13px; }
+    .hero h1 { max-width: 520px; font-size: clamp(28px, 3.3vw, 42px); }
+    .hero p { color: #a7ae9b; margin: 0; }
+    .hero-cta { z-index: 1; display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+    .btn {
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 10px 14px;
+      border-radius: 9px; font-weight: 600; transition: .15s ease;
+    }
+    .btn:hover { border-color: #59634d; transform: translateY(-1px); }
+    .btn.primary { color: #14180e; background: var(--lime); border-color: var(--lime); }
+    .btn.primary:hover { background: #d5ff85; }
+    .btn.small { padding: 7px 10px; font-size: 12px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 29px 0 15px; }
+    .section-head .link-btn { color: var(--lime); border: 0; background: transparent; font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin-top: 16px; }
+    .stat, .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .stat { padding: 15px 17px; }
+    .stat-label { color: var(--muted); font-size: 11px; letter-spacing: .4px; }
+    .stat-value { font: 600 24px "Trebuchet MS", Arial, sans-serif; margin-top: 5px; }
+    .stat-sub { color: #77806f; font-size: 11px; }
+    .grid-two { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    .card { padding: 18px; min-width: 0; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .subtle { color: var(--muted); font-size: 12px; }
+    .anime-list, .fixture-list, .saved-list { display: grid; gap: 9px; }
+    .anime-row { display: flex; align-items: center; gap: 12px; padding: 9px; border-radius: 11px; background: #1c1f1a; }
+    .anime-art {
+      width: 42px; height: 48px; border-radius: 8px; flex: 0 0 auto; display: grid; place-items: center;
+      font-size: 21px; background: linear-gradient(140deg, #563c5e, #d78074);
+    }
+    .anime-art.blue { background: linear-gradient(140deg, #214d61, #69a89c); }
+    .anime-art.gold { background: linear-gradient(140deg, #6c4a22, #e7a15e); }
+    .anime-main { min-width: 0; flex: 1; }
+    .anime-main strong, .anime-main span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .anime-main strong { font-size: 13px; }
+    .anime-main span { color: var(--muted); font-size: 11px; }
+    .progress-wrap { margin-top: 7px; display: flex; align-items: center; gap: 8px; }
+    .progress { height: 4px; border-radius: 5px; background: #32372d; flex: 1; overflow: hidden; }
+    .progress i { display: block; height: 100%; border-radius: inherit; background: var(--lime); }
+    .progress-count { font-size: 10px; color: #a4ac97; white-space: nowrap; }
+    .fixture {
+      display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px;
+      padding: 11px 8px; border-bottom: 1px solid #282c26;
+    }
+    .fixture:last-child { border: 0; }
+    .fixture-time { color: var(--muted); font-size: 11px; }
+    .fixture-teams { font-size: 12px; font-weight: 600; }
+    .fixture-league { color: var(--muted); font-size: 10px; }
+    .badge { display: inline-flex; padding: 4px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; }
+    .badge.live { color: #ffae8e; background: #3a2820; }
+    .badge.win { color: var(--lime); background: #28321d; }
+    .badge.draw { color: #a6b7de; background: #252d3d; }
+    .badge.loss { color: #ff9e8b; background: #3a2723; }
+    .form-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 2px; border-bottom: 1px solid #282c26; }
+    .form-row:last-child { border: 0; }
+    .club { display: flex; gap: 9px; align-items: center; font-weight: 600; font-size: 12px; }
+    .club-mark { width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; background: #292c25; font-size: 14px; }
+    .form-chips { display: flex; gap: 4px; }
+    .form-chips .badge { width: 22px; height: 22px; justify-content: center; padding: 0; }
+    .toolbar { display: flex; align-items: center; gap: 9px; }
+    .select, .input {
+      border: 1px solid var(--line); color: var(--text); background: #1c1f1a; border-radius: 9px;
+      padding: 9px 11px; min-width: 0; outline: none;
+    }
+    .select:focus, .input:focus { border-color: #809c4d; box-shadow: 0 0 0 3px #c7f36b1c; }
+    .watch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .watch-card { display: flex; gap: 14px; padding: 15px; }
+    .watch-card .anime-art { height: 78px; width: 64px; font-size: 28px; }
+    .watch-details { min-width: 0; flex: 1; }
+    .watch-meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .watch-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .counter { color: #b9c0af; font-size: 11px; }
+    .icon-button {
+      border: 1px solid #41483a; background: #24291f; color: var(--lime); border-radius: 7px;
+      width: 28px; height: 28px; font-size: 16px; line-height: 1;
+    }
+    .icon-button:hover { background: #303a26; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); border: 1px dashed #34392e; border-radius: 12px; }
+    .football-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 15px; }
+    .table-row { display: grid; grid-template-columns: 28px 1fr 60px 70px; gap: 8px; padding: 11px 3px; border-bottom: 1px solid #282c26; align-items: center; }
+    .table-row:last-child { border: 0; }
+    .table-head { color: #788071; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+    .rank { color: var(--muted); font-size: 11px; }
+    .points { font-weight: 700; text-align: right; }
+    .fixtures-large .fixture { grid-template-columns: 73px 1fr auto; padding: 14px 7px; }
+    .lineup-tools { display: flex; align-items: center; gap: 8px; }
+    .pitch {
+      position: relative; min-height: 340px; padding: 25px; overflow: hidden; border-radius: 13px;
+      background: repeating-linear-gradient(0deg, #1e3423 0, #1e3423 52px, #203a26 52px, #203a26 104px);
+      border: 1px solid #36563a; display: flex; flex-direction: column; justify-content: space-around;
+    }
+    .pitch:before { content: ""; position: absolute; inset: 12px; border: 1px solid #ffffff35; border-radius: 4px; }
+    .pitch:after { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; border-top: 1px solid #ffffff35; }
+    .pitch-row { z-index: 1; display: flex; justify-content: center; gap: clamp(16px, 6vw, 62px); }
+    .player {
+      border: 0; background: transparent; color: white; min-width: 57px; display: grid; justify-items: center; gap: 4px;
+      text-shadow: 0 1px 5px #000; padding: 3px;
+    }
+    .player-ball { background: #c7f36b; color: #18200f; border: 2px solid #f2ffd5; border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; font-size: 14px; }
+    .player span:last-child { font-size: 10px; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player.empty-slot .player-ball { background: #1c2e20; border: 1px dashed #a4c284; color: #c7f36b; }
+    .player.empty-slot span:last-child { color: #d3e0cc; }
+    .bench { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .bench-chip { border-radius: 20px; border: 1px solid var(--line); background: #1c201a; color: #abb3a2; padding: 5px 9px; font-size: 11px; }
+    .form-stack { display: grid; gap: 11px; }
+    .form-field { display: grid; gap: 6px; color: #aeb4a8; font-size: 11px; }
+    .form-field .input, .form-field .select { width: 100%; }
+    .prediction-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; background: #1d211b; border-radius: 11px; }
+    .prediction-card + .prediction-card { margin-top: 8px; }
+    .prediction-card strong { display: block; font-size: 12px; }
+    .prediction-card span { color: var(--muted); font-size: 11px; }
+    .prediction-pick { color: var(--lime); background: #2a341f; border-radius: 7px; padding: 7px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .toast {
+      position: fixed; z-index: 10; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
+      background: #e0f7b2; color: #1a2112; padding: 10px 16px; border-radius: 10px; font-weight: 700;
+      opacity: 0; transition: .2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    dialog {
+      background: #171a16; color: var(--text); border: 1px solid #34392f; border-radius: 15px;
+      padding: 22px; width: min(420px, calc(100% - 28px)); box-shadow: 0 20px 80px #000a;
+    }
+    dialog::backdrop { background: #070806bf; backdrop-filter: blur(4px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 17px; }
+    .close-btn { color: var(--muted); background: transparent; border: 0; font-size: 20px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .section-spacer { height: 22px; }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 190px 1fr; }
+      .sidebar { padding: 22px 12px; }
+      main { padding: 24px 22px 40px; }
+      .grid-two, .football-layout { grid-template-columns: 1fr; }
+      .hero { align-items: flex-start; flex-direction: column; gap: 20px; }
+      .hero-cta { justify-content: flex-start; }
+    }
+    @media (max-width: 640px) {
+      .app { display: block; padding-bottom: 67px; }
+      .sidebar { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; height: 64px; padding: 5px 7px; border: 0; border-top: 1px solid var(--line); background: #141612; }
+      .brand, .nav-group-label, .side-note { display: none; }
+      .nav { display: flex; justify-content: space-around; height: 100%; gap: 1px; }
+      .nav button { flex: 1; border-radius: 9px; padding: 5px 2px; justify-content: center; flex-direction: column; gap: 1px; font-size: 9px; }
+      .nav-icon { font-size: 15px; }
+      main { padding: 20px 15px 30px; }
+      .topbar { margin-bottom: 23px; }
+      .hero { padding: 22px 19px; min-height: 0; }
+      .hero:after { right: -70px; top: -10px; font-size: 190px; }
+      .hero p { max-width: 270px; }
+      .hero-cta { width: 100%; }
+      .hero-cta .btn { flex: 1; padding: 9px 8px; font-size: 12px; }
+      .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat { padding: 12px; }
+      .stat-value { font-size: 21px; }
+      .watch-grid { grid-template-columns: 1fr; }
+      .card { padding: 15px; }
+      .section-head { margin-top: 23px; }
+      .toolbar { flex-wrap: wrap; }
+      .toolbar .select { max-width: 130px; }
+      .lineup-tools { flex-wrap: wrap; }
+      .pitch { min-height: 310px; padding: 17px; }
+      .pitch-row { gap: clamp(8px, 4vw, 26px); }
+      .player { min-width: 45px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">✳</div><div class="brand-name">side<span>quest</span></div></div>
+      <div>
+        <div class="nav-group-label">Your corner</div>
+        <nav class="nav" aria-label="Main navigation">
+          <button class="active" data-page="home"><span class="nav-icon">⌂</span>Overview</button>
+          <button data-page="watchlist"><span class="nav-icon">▣</span>Watchlist</button>
+          <button data-page="football"><span class="nav-icon">◉</span>Football</button>
+          <button data-page="lineup"><span class="nav-icon">⌗</span>Lineup & picks</button>
+        </nav>
+      </div>
+      <div class="side-note"><strong>Your fandom, in one place.</strong>Track the stories, fixtures, and ideas you don't want to lose.</div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="eyebrow" id="today-label">YOUR PERSONAL FAN HUB</div>
+        <div class="profile"><span>Matchday mode</span><span class="avatar">SQ</span></div>
+      </header>
+
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="hero-content">
+            <div class="hero-kicker">Your fandom, in sync</div>
+            <h1>One home for everything you follow.</h1>
+            <p>Keep your next episode, next kickoff, and next big idea close.</p>
+          </div>
+          <div class="hero-cta">
+            <button class="btn primary" data-go="watchlist">＋ Log progress</button>
+            <button class="btn" data-go="lineup">Build a lineup ↗</button>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="grid-two">
+          <div>
+            <div class="section-head"><h2>Back to the story</h2><button class="link-btn" data-go="watchlist">All watchlist ↗</button></div>
+            <div class="card"><div class="anime-list" id="home-anime"></div></div>
+          </div>
+          <div>
+            <div class="section-head"><h2>Coming up · sample fixtures</h2><button class="link-btn" data-go="football">Fixtures ↗</button></div>
+            <div class="card"><div class="fixture-list" id="home-fixtures"></div></div>
+          </div>
+        </div>
+        <div class="section-head"><h2>Recent form</h2><span class="subtle">Last 5 matches</span></div>
+        <div class="card" id="home-form"></div>
+      </section>
+
+      <section class="page" id="page-watchlist">
+        <h1>Your watchlist</h1>
+        <p class="page-intro">Keep your place in every series, season, and volume.</p>
+        <div class="section-head" style="margin-top:0">
+          <div class="toolbar">
+            <select class="select" id="watch-filter" aria-label="Filter watchlist">
+              <option value="all">Everything</option><option value="anime">Anime</option><option value="manga">Manga</option>
+            </select>
+            <select class="select" id="status-filter" aria-label="Filter by status">
+              <option value="all">All statuses</option><option value="watching">In progress</option><option value="completed">Completed</option><option value="plan">Plan to start</option>
+            </select>
+          </div>
+          <button class="btn primary" id="add-title">＋ Add title</button>
+        </div>
+        <div class="watch-grid" id="watch-grid"></div>
+      </section>
+
+      <section class="page" id="page-football">
+        <h1>Football, at a glance</h1>
+        <p class="page-intro">Compare club form and keep your fixture schedule in sight.</p>
+        <div class="football-layout">
+          <div class="card">
+            <div class="card-header"><h2>Club form</h2><span class="subtle">Latest 5 · sample data</span></div>
+            <div class="table-row table-head"><span>#</span><span>Club</span><span>Form</span><span style="text-align:right">Pts</span></div>
+            <div id="league-table"></div>
+          </div>
+          <div class="card fixtures-large">
+            <div class="card-header"><h2>Fixture schedule</h2><span class="subtle">Sample schedule</span></div>
+            <div class="fixture-list" id="all-fixtures"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-lineup">
+        <h1>Lineup & picks</h1>
+        <p class="page-intro">Sketch your starting XI and save your matchday calls.</p>
+        <div class="football-layout">
+          <div class="card">
+            <div class="card-header">
+              <h2>Squad builder</h2>
+              <div class="lineup-tools">
+                <select class="select" id="formation" aria-label="Choose formation">
+                  <option value="4-3-3">4–3–3</option><option value="4-2-3-1">4–2–3–1</option><option value="3-5-2">3–5–2</option>
+                </select>
+                <button class="btn small" id="save-lineup">Save XI</button>
+              </div>
+            </div>
+            <div class="pitch" id="pitch" aria-label="Interactive football pitch"></div>
+            <div class="subtle" style="margin-top:10px">Tap a shirt to add or change a player.</div>
+            <div id="saved-lineup"></div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-header"><h2>Match prediction</h2><span class="subtle">Your call</span></div>
+              <form class="form-stack" id="prediction-form">
+                <label class="form-field">Match
+                  <select class="select" id="prediction-match"></select>
+                </label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+                  <label class="form-field">Home goals<input class="input" id="home-goals" type="number" min="0" max="20" value="2" required></label>
+                  <label class="form-field">Away goals<input class="input" id="away-goals" type="number" min="0" max="20" value="1" required></label>
+                </div>
+                <label class="form-field">Your note <input class="input" id="prediction-note" maxlength="100" placeholder="e.g. A late winner"></label>
+                <button class="btn primary" type="submit">Save prediction</button>
+              </form>
+            </div>
+            <div class="section-head"><h2>Saved picks</h2><span class="subtle" id="pick-count"></span></div>
+            <div class="card"><div id="predictions"></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="title-dialog">
+    <div class="dialog-head"><h2>Add to watchlist</h2><button class="close-btn" id="close-dialog" aria-label="Close">×</button></div>
+    <form class="form-stack" id="title-form">
+      <label class="form-field">Title<input class="input" id="title-name" required maxlength="60" placeholder="e.g. Frieren: Beyond Journey's End"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <label class="form-field">Format<select class="select" id="title-type"><option value="anime">Anime</option><option value="manga">Manga</option></select></label>
+        <label class="form-field">Status<select class="select" id="title-status"><option value="watching">In progress</option><option value="plan">Plan to start</option><option value="completed">Completed</option></select></label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <label class="form-field" id="progress-label">Current episode<input class="input" id="title-current" type="number" min="0" value="0"></label>
+        <label class="form-field" id="total-label">Total episodes<input class="input" id="title-total" type="number" min="1" value="12"></label>
+      </div>
+      <div class="dialog-actions"><button class="btn" type="button" id="cancel-dialog">Cancel</button><button class="btn primary" type="submit">Add title</button></div>
+    </form>
+  </dialog>
+  <dialog id="player-dialog">
+    <div class="dialog-head"><h2>Squad player</h2><button class="close-btn" id="close-player-dialog" aria-label="Close">×</button></div>
+    <form class="form-stack" id="player-form">
+      <label class="form-field">Player name<input class="input" id="player-name" required maxlength="24" placeholder="Enter a player name"></label>
+      <div class="dialog-actions"><button class="btn" type="button" id="clear-player">Clear slot</button><button class="btn" type="button" id="cancel-player-dialog">Cancel</button><button class="btn primary" type="submit">Save player</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const STORAGE_KEY = "sidequest-fan-hub-v1";
+    const defaultState = {
+      titles: [
+        { id: 1, name: "Jujutsu Kaisen", type: "anime", status: "watching", current: 14, total: 23, art: "⚔️", tone: "" },
+        { id: 2, name: "Spy x Family", type: "anime", status: "watching", current: 7, total: 12, art: "🕵️", tone: "blue" },
+        { id: 3, name: "Blue Lock", type: "manga", status: "watching", current: 42, total: 285, art: "⚽", tone: "gold" },
+        { id: 4, name: "Chainsaw Man", type: "manga", status: "plan", current: 0, total: 18, art: "🪚", tone: "" }
+      ],
+      lineup: {},
+      formation: "4-3-3",
+      predictions: []
+    };
+    const clubs = [
+      { name: "Arsenal", mark: "🔴", pts: 12, form: "WWDWW" },
+      { name: "Man City", mark: "🔵", pts: 11, form: "WWDWW" },
+      { name: "Liverpool", mark: "🔺", pts: 10, form: "WDWWW" },
+      { name: "Aston Villa", mark: "🟣", pts: 9, form: "WLWWW" },
+      { name: "Tottenham", mark: "⚪", pts: 7, form: "WLWDW" }
+    ];
+    const fixtures = [
+      { day: "TODAY", time: "20:00", home: "Arsenal", away: "Chelsea", league: "Premier League", badge: "LIVE" },
+      { day: "SAT, 28", time: "12:30", home: "Man City", away: "Liverpool", league: "Premier League" },
+      { day: "SAT, 28", time: "17:30", home: "Tottenham", away: "Aston Villa", league: "Premier League" },
+      { day: "SUN, 29", time: "16:30", home: "Chelsea", away: "Arsenal", league: "Premier League" }
+    ];
+    let state;
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      state = stored && Array.isArray(stored.titles) ? { ...defaultState, ...stored } : structuredClone(defaultState);
+    } catch (error) {
+      console.warn("Could not load saved fan hub data.", error);
+      state = structuredClone(defaultState);
+    }
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    let toastTimer;
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (error) { console.error("Could not save fan hub data.", error); showToast("Could not save changes in this browser"); }
+    }
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+    function progressLabel(item) { return item.type === "manga" ? "chapter" : "episode"; }
+    function statusLabel(status) { return ({ watching: "In progress", completed: "Completed", plan: "Plan to start" })[status] || status; }
+    function cardMarkup(item, full = false) {
+      const percent = item.total ? Math.min(100, Math.round(item.current / item.total * 100)) : 0;
+      return `<article class="card watch-card">
+        <div class="anime-art ${escapeHtml(item.tone || "")}">${escapeHtml(item.art || (item.type === "manga" ? "📚" : "🎬"))}</div>
+        <div class="watch-details">
+          <h3>${escapeHtml(item.name)}</h3>
+          <div class="watch-meta">${item.type === "manga" ? "Manga" : "Anime"} · ${statusLabel(item.status)}${item.total ? ` · ${item.total} ${item.type === "manga" ? "chapters" : "eps"}` : ""}</div>
+          <div class="progress-wrap"><div class="progress"><i style="width:${percent}%"></i></div><span class="progress-count">${item.current}/${item.total || "—"}</span></div>
+          ${full ? `<div class="watch-controls">
+            <button class="icon-button" data-progress="-1" data-id="${item.id}" aria-label="Decrease ${escapeHtml(item.name)} progress">−</button>
+            <span class="counter">${item.current} ${progressLabel(item)}${item.current === 1 ? "" : "s"}</span>
+            <button class="icon-button" data-progress="1" data-id="${item.id}" aria-label="Increase ${escapeHtml(item.name)} progress">＋</button>
+            <select class="select status-select" data-status="${item.id}" aria-label="${escapeHtml(item.name)} status">
+              <option value="watching" ${item.status === "watching" ? "selected" : ""}>In progress</option>
+              <option value="plan" ${item.status === "plan" ? "selected" : ""}>Plan to start</option>
+              <option value="completed" ${item.status === "completed" ? "selected" : ""}>Completed</option>
+            </select>
+            <button class="btn small delete-title" data-delete="${item.id}" aria-label="Remove ${escapeHtml(item.name)}">Remove</button>
+          </div>` : ""}
+        </div>
+      </article>`;
+    }
+    function fixtureMarkup(fixture) {
+      return `<div class="fixture"><div class="fixture-time">${fixture.day}<br><span>${fixture.time}</span></div>
+        <div><div class="fixture-teams">${fixture.home} <span style="color:#697064">vs</span> ${fixture.away}</div><div class="fixture-league">${fixture.league}</div></div>
+        ${fixture.badge ? `<span class="badge live">${fixture.badge}</span>` : `<span class="subtle">›</span>`}</div>`;
+    }
+    function formChip(result) {
+      const klass = result === "W" ? "win" : result === "D" ? "draw" : "loss";
+      return `<span class="badge ${klass}">${result}</span>`;
+    }
+    function renderHome() {
+      const watching = state.titles.filter(item => item.status === "watching").length;
+      $("#stats").innerHTML = [
+        ["FOLLOWING", state.titles.length, "titles in your orbit"],
+        ["IN PROGRESS", watching, "stories on the go"],
+        ["SQUAD SAVED", Object.values(state.lineup).filter(Boolean).length, "players in your XI"],
+        ["MATCH PICKS", state.predictions.length, "calls on the board"]
+      ].map(([label, value, sub]) => `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value">${value}</div><div class="stat-sub">${sub}</div></div>`).join("");
+      const recent = state.titles.filter(item => item.status === "watching").slice(0, 3);
+      $("#home-anime").innerHTML = recent.length ? recent.map(item => `<div class="anime-row">
+        <div class="anime-art ${escapeHtml(item.tone || "")}">${escapeHtml(item.art || "🎬")}</div>
+        <div class="anime-main"><strong>${escapeHtml(item.name)}</strong><span>${item.current} ${progressLabel(item)}${item.current === 1 ? "" : "s"} logged · ${statusLabel(item.status)}</span>
+        <div class="progress-wrap"><div class="progress"><i style="width:${item.total ? Math.min(100, item.current / item.total * 100) : 0}%"></i></div><span class="progress-count">${item.total ? Math.round(item.current / item.total * 100) : 0}%</span></div></div>
+        <button class="icon-button" data-progress="1" data-id="${item.id}" aria-label="Log one more ${progressLabel(item)} of ${escapeHtml(item.name)}">＋</button>
+      </div>`).join("") : `<div class="empty">Nothing in progress yet. Add a title to get started.</div>`;
+      $("#home-fixtures").innerHTML = fixtures.slice(0, 3).map(fixtureMarkup).join("");
+      $("#home-form").innerHTML = clubs.slice(0, 4).map(club => `<div class="form-row"><div class="club"><span class="club-mark">${club.mark}</span>${club.name}</div><div class="form-chips">${[...club.form].map(formChip).join("")}</div></div>`).join("");
+    }
+    function renderWatchlist() {
+      const type = $("#watch-filter").value;
+      const status = $("#status-filter").value;
+      const titles = state.titles.filter(item => (type === "all" || item.type === type) && (status === "all" || item.status === status));
+      $("#watch-grid").innerHTML = titles.length ? titles.map(item => cardMarkup(item, true)).join("") : `<div class="empty" style="grid-column:1/-1">No titles match those filters. Add a title or try another filter.</div>`;
+    }
+    function renderFootball() {
+      $("#league-table").innerHTML = clubs.map((club, index) => `<div class="table-row"><span class="rank">${String(index + 1).padStart(2, "0")}</span>
+        <span class="club"><span class="club-mark">${club.mark}</span>${club.name}</span><span class="form-chips">${[...club.form].map(formChip).join("")}</span><span class="points">${club.pts}</span></div>`).join("");
+      $("#all-fixtures").innerHTML = fixtures.map(fixtureMarkup).join("");
+    }
+    const formationRows = {
+      "4-3-3": [1, 4, 3, 3],
+      "4-2-3-1": [1, 4, 2, 3, 1],
+      "3-5-2": [1, 3, 5, 2]
+    };
+    function renderPitch() {
+      const formation = state.formation || "4-3-3";
+      $("#formation").value = formation;
+      let position = 0;
+      $("#pitch").innerHTML = formationRows[formation].map((count, row) => `<div class="pitch-row">${Array.from({ length: count }, () => {
+        const key = String(position++);
+        const name = state.lineup[key] || "";
+        return `<button class="player ${name ? "" : "empty-slot"}" data-player="${key}" aria-label="${name ? `Edit ${escapeHtml(name)}` : "Add player"}">
+          <span class="player-ball">${name ? "●" : "+"}</span><span>${name ? escapeHtml(name) : "Add player"}</span></button>`;
+      }).join("")}</div>`).join("");
+      const names = Object.values(state.lineup).filter(Boolean);
+      $("#saved-lineup").innerHTML = names.length ? `<div class="bench">${names.length}/11 players saved</div>` : "";
+    }
+    function renderPredictions() {
+      $("#predictions").innerHTML = state.predictions.length ? state.predictions.map(item => `<div class="prediction-card">
+        <div><strong>${escapeHtml(item.match)}</strong><span>${item.note ? escapeHtml(item.note) : "Saved prediction"}</span></div>
+        <div class="prediction-pick">${item.home} – ${item.away}</div></div>`).join("") : `<div class="empty">Your saved predictions will appear here.</div>`;
+      $("#pick-count").textContent = `${state.predictions.length} saved`;
+    }
+    function renderMatches() {
+      $("#prediction-match").innerHTML = fixtures.map((fixture, index) => `<option value="${index}">${fixture.home} vs ${fixture.away}</option>`).join("");
+    }
+    function renderAll() {
+      renderHome();
+      renderWatchlist();
+      renderFootball();
+      renderPitch();
+      renderPredictions();
+    }
+    function showPage(page) {
+      $$(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
+      $$(".nav button").forEach(button => button.classList.toggle("active", button.dataset.page === page));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    $$(".nav button").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+    $$("[data-go]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.go)));
+    $("#watch-filter").addEventListener("change", renderWatchlist);
+    $("#status-filter").addEventListener("change", renderWatchlist);
+    document.addEventListener("click", event => {
+      const progressButton = event.target.closest("[data-progress]");
+      if (progressButton) {
+        const item = state.titles.find(title => title.id === Number(progressButton.dataset.id));
+        if (item) {
+          item.current = Math.max(0, Math.min(item.total || Infinity, item.current + Number(progressButton.dataset.progress)));
+          if (item.total && item.current === item.total) item.status = "completed";
+          else if (item.current > 0 && item.status === "plan") item.status = "watching";
+          save(); renderAll(); showToast(`${progressLabel(item)} progress updated`);
+        }
+      }
+      const removeButton = event.target.closest("[data-delete]");
+      if (removeButton) {
+        state.titles = state.titles.filter(item => item.id !== Number(removeButton.dataset.delete));
+        save(); renderAll(); showToast("Title removed from your list");
+      }
+    });
+    document.addEventListener("change", event => {
+      if (event.target.matches("[data-status]")) {
+        const item = state.titles.find(title => title.id === Number(event.target.dataset.status));
+        if (item) { item.status = event.target.value; save(); renderAll(); }
+      }
+    });
+    const dialog = $("#title-dialog");
+    $("#add-title").addEventListener("click", () => dialog.showModal());
+    $("#close-dialog").addEventListener("click", () => dialog.close());
+    $("#cancel-dialog").addEventListener("click", () => dialog.close());
+    $("#title-type").addEventListener("change", () => {
+      const manga = $("#title-type").value === "manga";
+      $("#progress-label").firstChild.textContent = manga ? "Current chapter" : "Current episode";
+      $("#total-label").firstChild.textContent = manga ? "Total chapters" : "Total episodes";
+      $("#title-total").value = manga ? 100 : 12;
+    });
+    $("#title-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const name = $("#title-name").value.trim();
+      const type = $("#title-type").value;
+      const current = Math.max(0, Number($("#title-current").value) || 0);
+      const total = Math.max(1, Number($("#title-total").value) || 1);
+      if (!name) return;
+      state.titles.unshift({
+        id: Date.now(), name, type, status: $("#title-status").value, current: Math.min(current, total),
+        total, art: type === "manga" ? "📚" : "🎬", tone: type === "manga" ? "blue" : ""
+      });
+      save(); renderAll(); dialog.close(); event.target.reset();
+      $("#title-type").dispatchEvent(new Event("change"));
+      showToast(`${name} added to your watchlist`);
+    });
+    const playerDialog = $("#player-dialog");
+    let activePlayerSlot = null;
+    function closePlayerDialog() { playerDialog.close(); activePlayerSlot = null; }
+    $("#close-player-dialog").addEventListener("click", closePlayerDialog);
+    $("#cancel-player-dialog").addEventListener("click", closePlayerDialog);
+    $("#pitch").addEventListener("click", event => {
+      const slot = event.target.closest("[data-player]");
+      if (!slot) return;
+      activePlayerSlot = slot.dataset.player;
+      $("#player-name").value = state.lineup[activePlayerSlot] || "";
+      playerDialog.showModal();
+      $("#player-name").focus();
+    });
+    $("#player-form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (activePlayerSlot === null) return;
+      const name = $("#player-name").value.trim();
+      if (!name) return;
+      state.lineup[activePlayerSlot] = name.slice(0, 24);
+      save(); renderPitch(); closePlayerDialog();
+    });
+    $("#clear-player").addEventListener("click", () => {
+      if (activePlayerSlot === null) return;
+      delete state.lineup[activePlayerSlot];
+      save(); renderPitch(); closePlayerDialog();
+    });
+    $("#formation").addEventListener("change", event => {
+      state.formation = event.target.value; save(); renderPitch();
+    });
+    $("#save-lineup").addEventListener("click", () => {
+      save(); showToast(`${Object.values(state.lineup).filter(Boolean).length} players saved in your ${state.formation} lineup`);
+    });
+    $("#prediction-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const fixture = fixtures[Number($("#prediction-match").value)];
+      if (!fixture) return;
+      state.predictions.unshift({
+        id: Date.now(), match: `${fixture.home} vs ${fixture.away}`,
+        home: Number($("#home-goals").value), away: Number($("#away-goals").value),
+        note: $("#prediction-note").value.trim()
+      });
+      save(); renderPredictions(); event.target.reset(); $("#home-goals").value = 2; $("#away-goals").value = 1;
+      showToast("Prediction saved");
+    });
+    $("#today-label").textContent = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
+    renderMatches();
+    renderAll();
+  </script>
+</body>
+</html>
