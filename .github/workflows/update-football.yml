@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime
+          import concurrent.futures
           import gzip
           import json
           import pathlib
@@ -150,6 +151,78 @@ jobs:
           normalized_scoreboard = {"events": normalized_events}
           normalized_standings = {"children": [{"standings": {"entries": normalized_table}}]}
 
+          espn_base = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1"
+
+          def find_standings_entries(value):
+              if isinstance(value, dict):
+                  standings = value.get("standings")
+                  if isinstance(standings, dict) and isinstance(standings.get("entries"), list):
+                      return standings["entries"]
+                  for key, child in value.items():
+                      if key not in ("entries", "standings"):
+                          found = find_standings_entries(child)
+                          if found:
+                              return found
+              elif isinstance(value, list):
+                  for child in value:
+                      found = find_standings_entries(child)
+                      if found:
+                          return found
+              return []
+
+          try:
+              espn_standings = get_json(f"{espn_base}/standings")
+              espn_entries = find_standings_entries(espn_standings)
+              if len(espn_entries) >= 18:
+                  normalized_standings = espn_standings
+                  print(f"Using ESPN standings ({len(espn_entries)} clubs).")
+              else:
+                  print(f"ESPN standings only returned {len(espn_entries)} clubs; keeping fallback table.")
+          except Exception as error:
+              print(f"ESPN standings unavailable; using fallback table: {error}")
+
+          dates = [
+              (now + datetime.timedelta(days=offset)).strftime("%Y%m%d")
+              for offset in range(-1, 15)
+          ]
+
+          def fetch_espn_day(date_key):
+              try:
+                  response = get_json(f"{espn_base}/scoreboard?dates={date_key}")
+                  events = response.get("events")
+                  if isinstance(events, list):
+                      return events
+                  print(f"ESPN returned no event list for {date_key}.")
+              except Exception as error:
+                  print(f"ESPN fixtures unavailable for {date_key}: {error}")
+              return []
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              espn_events_by_day = list(pool.map(fetch_espn_day, dates))
+          espn_events = [
+              event
+              for day_events in espn_events_by_day
+              for event in day_events
+              if isinstance(event, dict)
+          ]
+          if espn_events:
+              seen_events = {
+                  (event.get("date"), event.get("competitions", [{}])[0]
+                   .get("competitors", [{}])[0].get("team", {}).get("displayName"))
+                  for event in normalized_scoreboard["events"]
+              }
+              for event in espn_events:
+                  competitors = event.get("competitions", [{}])[0].get("competitors", [])
+                  home_team = next((team for team in competitors if team.get("homeAway") == "home"), {})
+                  identity = (event.get("date"), home_team.get("team", {}).get("displayName"))
+                  if identity not in seen_events:
+                      normalized_scoreboard["events"].append(event)
+                      seen_events.add(identity)
+              normalized_scoreboard["events"].sort(key=lambda event: event.get("date", ""))
+              print(f"Added {len(espn_events)} fixtures/scores from ESPN.")
+          else:
+              print("ESPN fixture feed unavailable; retaining TheSportsDB fixtures.")
+
           output = pathlib.Path("data")
           output.mkdir(exist_ok=True)
           for filename, payload in (
@@ -163,7 +236,7 @@ jobs:
           (output / "updated.json").write_text(
               json.dumps({
                   "updatedAt": now.isoformat(),
-                  "provider": "TheSportsDB",
+                  "provider": "ESPN + TheSportsDB",
                   "season": season,
               }, separators=(",", ":")) + "\n",
               encoding="utf-8",
