@@ -327,6 +327,7 @@
         <p class="page-intro">Current Premier League fixtures, scores, and standings. Refreshes every five minutes; score updates may be delayed by the data provider.</p>
         <div class="football-sources">
           <a href="https://www.premierleague.com/fixtures" target="_blank" rel="noopener noreferrer">Premier League official fixtures ↗</a>
+          <a href="https://www.premierleague.com/tables" target="_blank" rel="noopener noreferrer">Premier League official table ↗</a>
           <a href="https://www.espn.com/soccer/scoreboard/_/league/eng.1" target="_blank" rel="noopener noreferrer">ESPN live scores ↗</a>
         </div>
         <div class="football-layout">
@@ -502,9 +503,9 @@
       $("#home-fixtures").innerHTML = nextFixtures.length
         ? nextFixtures.map(fixtureMarkup).join("")
         : `<div class="empty">${footballData.errors.length ? "Live fixtures are temporarily unavailable." : "Loading live fixtures…"}</div>`;
-      $("#home-form").innerHTML = footballData.clubs.length
+      $("#home-form").innerHTML = footballData.clubs.length >= 18
         ? footballData.clubs.slice(0, 4).map((club, index) => `<div class="form-row"><div class="club"><span class="club-mark">${String(index + 1).padStart(2, "0")}</span>${escapeHtml(club.name)}</div><span class="points">${escapeHtml(club.points)} pts</span></div>`).join("")
-        : `<div class="empty">${footballData.errors.length ? "Live standings are temporarily unavailable." : "Loading current standings…"}</div>`;
+        : `<div class="empty">The live feed didn’t return a complete 20-club table. Use the official Premier League table link above.</div>`;
     }
     function renderWatchlist() {
       const type = $("#watch-filter").value;
@@ -513,10 +514,10 @@
       $("#watch-grid").innerHTML = titles.length ? titles.map(item => cardMarkup(item, true)).join("") : `<div class="empty" style="grid-column:1/-1">No titles match those filters. Add a title or try another filter.</div>`;
     }
     function renderFootball() {
-      $("#league-table").innerHTML = footballData.clubs.length
+      $("#league-table").innerHTML = footballData.clubs.length >= 18
         ? footballData.clubs.map(club => `<div class="table-row"><span class="rank">${escapeHtml(club.rank)}</span>
           <span class="club">${escapeHtml(club.name)}</span><span>${escapeHtml(club.played)}</span><span class="points">${escapeHtml(club.points)}</span></div>`).join("")
-        : `<div class="empty">${footballData.errors.length ? "Could not load the live table. Check your connection and refresh." : "Loading current standings…"}</div>`;
+        : `<div class="empty">The live feed didn’t return a complete 20-club table. Use the official Premier League table link above.</div>`;
       $("#all-fixtures").innerHTML = footballData.fixtures.length
         ? footballData.fixtures.map(fixtureMarkup).join("")
         : `<div class="empty">${footballData.errors.length ? "Could not load live fixtures. Check your connection and refresh." : "Loading fixtures…"}</div>`;

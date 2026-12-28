@@ -206,15 +206,23 @@ jobs:
               if isinstance(event, dict)
           ]
           if espn_events:
+              def event_identity(event):
+                  kickoff = datetime.datetime.fromisoformat(
+                      event["date"].replace("Z", "+00:00")
+                  ).astimezone(datetime.timezone.utc).replace(second=0, microsecond=0)
+                  competitors = event.get("competitions", [{}])[0].get("competitors", [])
+                  home = next((team for team in competitors if team.get("homeAway") == "home"), {})
+                  home_name = (
+                      home.get("team", {}).get("displayName") or ""
+                  ).lower().replace("&", "and")
+                  return kickoff.isoformat(), " ".join(home_name.split())
+
               seen_events = {
-                  (event.get("date"), event.get("competitions", [{}])[0]
-                   .get("competitors", [{}])[0].get("team", {}).get("displayName"))
+                  event_identity(event)
                   for event in normalized_scoreboard["events"]
               }
               for event in espn_events:
-                  competitors = event.get("competitions", [{}])[0].get("competitors", [])
-                  home_team = next((team for team in competitors if team.get("homeAway") == "home"), {})
-                  identity = (event.get("date"), home_team.get("team", {}).get("displayName"))
+                  identity = event_identity(event)
                   if identity not in seen_events:
                       normalized_scoreboard["events"].append(event)
                       seen_events.add(identity)
