@@ -131,6 +131,11 @@ jobs:
           normalized_events = [
               parsed for parsed in (parse_event(event) for event in all_events) if parsed
           ]
+          recent_cutoff = now - datetime.timedelta(days=7)
+          normalized_events = [
+              event for event in normalized_events
+              if datetime.datetime.fromisoformat(event["date"]) >= recent_cutoff
+          ]
           normalized_events.sort(key=lambda event: event["date"])
           normalized_table = []
           for index, row in enumerate(table, start=1):
