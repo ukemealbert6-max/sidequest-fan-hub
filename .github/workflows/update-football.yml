@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime
+          import gzip
           import json
           import pathlib
           import time
@@ -45,6 +46,7 @@ jobs:
                   url,
                   headers={
                       "Accept": "application/json",
+                      "Accept-Encoding": "identity",
                       "User-Agent": "AnimeKickoff-LiveScores/1.0",
                   },
               )
@@ -56,7 +58,10 @@ jobs:
                               raise RuntimeError(f"Unexpected HTTP status {response.status}")
                           return json.load(response)
                   except urllib.error.HTTPError as error:
-                      detail = error.read().decode("utf-8", errors="replace")[:500]
+                      body = error.read()
+                      if error.headers.get("Content-Encoding") == "gzip":
+                          body = gzip.decompress(body)
+                      detail = body.decode("utf-8", errors="replace")[:500]
                       last_error = RuntimeError(f"HTTP {error.code}: {detail}")
                       if attempt < 2:
                           time.sleep(2)
