@@ -441,7 +441,7 @@
     function cardMarkup(item, full = false) {
       const percent = item.total ? Math.min(100, Math.round(item.current / item.total * 100)) : 0;
       const watchLink = full && item.type === "anime"
-        ? `<div class="watch-links"><a class="watch-link" href="https://www.crunchyroll.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Search Crunchyroll ↗</a><a class="watch-link" href="https://www.justwatch.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Other legal services ↗</a></div><div class="subtle">Availability varies by country; playback is on the provider.</div>`
+        ? `<div class="watch-links"><a class="watch-link" href="https://www.crunchyroll.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Search Crunchyroll ↗</a><a class="watch-link" href="https://www.justwatch.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Check free availability ↗</a></div><div class="subtle">Free licensed episodes may be available on official channels; availability varies by title and country.</div><div class="watch-links"><a class="watch-link" href="https://www.youtube.com/@MuseAsia/search?query=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Muse Asia on YouTube ↗</a><a class="watch-link" href="https://www.youtube.com/@AniOneAsia/search?query=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Ani-One Asia on YouTube ↗</a></div>`
         : "";
       return `<article class="card watch-card">
         <div class="anime-art ${escapeHtml(item.tone || "")}">${escapeHtml(item.art || (item.type === "manga" ? "📚" : "🎬"))}</div>
