@@ -38,6 +38,8 @@ jobs:
           base = "https://www.thesportsdb.com/api/v1/json/123"
           urls = {
               "season.json": f"{base}/eventsseason.php?{urllib.parse.urlencode({'id': '4328', 's': season})}",
+              "next.json": f"{base}/eventsnextleague.php?id=4328",
+              "past.json": f"{base}/eventspastleague.php?id=4328",
               "table.json": f"{base}/lookuptable.php?{urllib.parse.urlencode({'l': '4328', 's': season})}",
           }
 
@@ -109,12 +111,23 @@ jobs:
                   ]}],
               }
 
-          all_events = payloads["season.json"].get("events") or []
-          if not isinstance(all_events, list):
-              raise RuntimeError("The season response did not contain an events list.")
-          all_events = [event for event in all_events if isinstance(event, dict)]
+          all_events = []
+          for filename in ("season.json", "past.json", "next.json"):
+              events = payloads[filename].get("events") or []
+              if not isinstance(events, list):
+                  raise RuntimeError(f"The {filename} response did not contain an events list.")
+              all_events.extend(event for event in events if isinstance(event, dict))
           if not all_events:
               raise RuntimeError(f"No Premier League fixtures were returned for {season}.")
+          unique_events = {}
+          for event in all_events:
+              key = event.get("idEvent") or "|".join(
+                  str(event.get(field) or "")
+                  for field in ("dateEvent", "strHomeTeam", "strAwayTeam")
+              )
+              if key.strip("|"):
+                  unique_events[key] = event
+          all_events = list(unique_events.values())
           normalized_events = [
               parsed for parsed in (parse_event(event) for event in all_events) if parsed
           ]
