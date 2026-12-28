@@ -135,6 +135,7 @@
     .fixture-score { color: var(--lime); font-weight: 700; white-space: nowrap; }
     .football-status { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
     .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #79e4a2; margin-right: 5px; }
+    .watch-links { display: flex; flex-wrap: wrap; gap: 12px; }
     .watch-link { display: inline-flex; color: var(--lime); font-size: 11px; font-weight: 700; margin-top: 9px; text-decoration: none; }
     .watch-link:hover { text-decoration: underline; }
     .badge { display: inline-flex; padding: 4px 7px; border-radius: 6px; font-size: 10px; font-weight: 700; }
@@ -440,7 +441,7 @@
     function cardMarkup(item, full = false) {
       const percent = item.total ? Math.min(100, Math.round(item.current / item.total * 100)) : 0;
       const watchLink = full && item.type === "anime"
-        ? `<a class="watch-link" href="https://www.justwatch.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Find licensed streams ↗</a><div class="subtle">Availability varies by country; playback is on the provider.</div>`
+        ? `<div class="watch-links"><a class="watch-link" href="https://www.crunchyroll.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Search Crunchyroll ↗</a><a class="watch-link" href="https://www.justwatch.com/search?q=${encodeURIComponent(item.name)}" target="_blank" rel="noopener noreferrer">Other legal services ↗</a></div><div class="subtle">Availability varies by country; playback is on the provider.</div>`
         : "";
       return `<article class="card watch-card">
         <div class="anime-art ${escapeHtml(item.tone || "")}">${escapeHtml(item.art || (item.type === "manga" ? "📚" : "🎬"))}</div>
