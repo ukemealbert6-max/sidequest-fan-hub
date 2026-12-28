@@ -685,9 +685,9 @@
       footballData.errors = [];
       renderFootball();
       const from = new Date();
-      from.setDate(from.getDate() - 7);
+      from.setDate(from.getDate() - 2);
       const to = new Date();
-      to.setDate(to.getDate() + 30);
+      to.setDate(to.getDate() + 14);
       const scoreboardUrl = `${FOOTBALL_API}/scoreboard?limit=100&dates=${formatDateKey(from)}-${formatDateKey(to)}`;
       const results = await Promise.allSettled([
         fetchJson(scoreboardUrl),
