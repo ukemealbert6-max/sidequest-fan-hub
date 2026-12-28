@@ -668,7 +668,7 @@
         const snapshotTime = new Date(metadata.updatedAt);
         if (Number.isNaN(snapshotTime.getTime())) throw new Error("The football snapshot timestamp is invalid.");
         footballData.updatedAt = snapshotTime;
-        footballData.source = "scheduled";
+        footballData.source = metadata.provider || "scheduled";
       } catch (error) {
         console.info("No scheduled football snapshot is available yet.", error);
       }

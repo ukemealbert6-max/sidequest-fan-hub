@@ -33,12 +33,13 @@ jobs:
           import urllib.request
 
           now = datetime.datetime.now(datetime.timezone.utc)
-          start = (now - datetime.timedelta(days=2)).strftime("%Y%m%d")
-          end = (now + datetime.timedelta(days=14)).strftime("%Y%m%d")
-          base = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1"
+          season_start = now.year if now.month >= 7 else now.year - 1
+          season = f"{season_start}-{season_start + 1}"
+          base = "https://www.thesportsdb.com/api/v1/json/3"
           urls = {
-              "scoreboard.json": f"{base}/scoreboard?{urllib.parse.urlencode({'limit': '100', 'dates': f'{start}-{end}'})}",
-              "standings.json": f"{base}/standings",
+              "next.json": f"{base}/eventsnextleague.php?id=4328",
+              "past.json": f"{base}/eventspastleague.php?id=4328",
+              "table.json": f"{base}/lookuptable.php?{urllib.parse.urlencode({'l': '4328', 's': season})}",
           }
 
           def get_json(url):
@@ -71,32 +72,73 @@ jobs:
                           time.sleep(2)
               raise RuntimeError(f"Could not fetch {url}: {last_error}")
 
-          def find_entries(value):
-              if isinstance(value, dict):
-                  standings = value.get("standings")
-                  if isinstance(standings, dict) and isinstance(standings.get("entries"), list):
-                      return standings["entries"]
-                  for key, child in value.items():
-                      if key not in ("entries", "standings"):
-                          entries = find_entries(child)
-                          if entries:
-                              return entries
-              elif isinstance(value, list):
-                  for child in value:
-                      entries = find_entries(child)
-                      if entries:
-                          return entries
-              return []
-
           payloads = {name: get_json(url) for name, url in urls.items()}
-          if not isinstance(payloads["scoreboard.json"].get("events"), list):
-              raise RuntimeError("The scoreboard response did not contain an events list.")
-          if not find_entries(payloads["standings.json"]):
-              raise RuntimeError("The standings response did not contain table entries.")
+          table = payloads["table.json"].get("table")
+          if not isinstance(table, list) or not table:
+              raise RuntimeError(f"No Premier League standings for season {season}.")
+
+          def parse_event(event):
+              raw_time = event.get("strTimestamp") or event.get("dateEvent")
+              if not raw_time:
+                  return None
+              try:
+                  kickoff = datetime.datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
+                  if kickoff.tzinfo is None:
+                      kickoff = kickoff.replace(tzinfo=datetime.timezone.utc)
+              except ValueError:
+                  return None
+              status_text = str(event.get("strStatus") or "").lower()
+              if any(value in status_text for value in ("live", "half", "period", "extra time")):
+                  state = "in"
+              elif any(value in status_text for value in ("finished", "full time", "ft", "after penalties")):
+                  state = "post"
+              elif kickoff < now and event.get("intHomeScore") not in (None, ""):
+                  state = "post"
+              else:
+                  state = "pre"
+              home_score = event.get("intHomeScore")
+              away_score = event.get("intAwayScore")
+              return {
+                  "date": kickoff.isoformat(),
+                  "status": {"type": {
+                      "state": state,
+                      "shortDetail": event.get("strStatus") or ("FT" if state == "post" else "Scheduled"),
+                  }},
+                  "competitions": [{"competitors": [
+                      {"homeAway": "home", "team": {"displayName": event.get("strHomeTeam") or "Home"}, "score": home_score},
+                      {"homeAway": "away", "team": {"displayName": event.get("strAwayTeam") or "Away"}, "score": away_score},
+                  ]}],
+              }
+
+          all_events = []
+          for filename in ("past.json", "next.json"):
+              events = payloads[filename].get("events") or []
+              if not isinstance(events, list):
+                  raise RuntimeError(f"The {filename} response did not contain an events list.")
+              all_events.extend(event for event in events if isinstance(event, dict))
+          normalized_events = [
+              parsed for parsed in (parse_event(event) for event in all_events) if parsed
+          ]
+          normalized_events.sort(key=lambda event: event["date"])
+          normalized_table = []
+          for index, row in enumerate(table, start=1):
+              normalized_table.append({
+                  "team": {"displayName": row.get("strTeam") or "Unknown club"},
+                  "stats": [
+                      {"name": "rank", "displayValue": str(row.get("intRank") or index)},
+                      {"name": "gamesPlayed", "displayValue": str(row.get("intPlayed") or "0")},
+                      {"name": "points", "displayValue": str(row.get("intPoints") or "0")},
+                  ],
+              })
+          normalized_scoreboard = {"events": normalized_events}
+          normalized_standings = {"children": [{"standings": {"entries": normalized_table}}]}
 
           output = pathlib.Path("data")
           output.mkdir(exist_ok=True)
-          for filename, payload in payloads.items():
+          for filename, payload in (
+              ("scoreboard.json", normalized_scoreboard),
+              ("standings.json", normalized_standings),
+          ):
               (output / filename).write_text(
                   json.dumps(payload, separators=(",", ":")) + "\n",
                   encoding="utf-8",
@@ -104,11 +146,12 @@ jobs:
           (output / "updated.json").write_text(
               json.dumps({
                   "updatedAt": now.isoformat(),
-                  "provider": "ESPN",
+                  "provider": "TheSportsDB",
+                  "season": season,
               }, separators=(",", ":")) + "\n",
               encoding="utf-8",
           )
-          print(f"Updated football snapshot at {now.isoformat()}")
+          print(f"Updated Premier League snapshot for {season} at {now.isoformat()}")
           PY
       - name: Publish updated snapshot
         run: |
