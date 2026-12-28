@@ -35,7 +35,7 @@ jobs:
           now = datetime.datetime.now(datetime.timezone.utc)
           season_start = now.year if now.month >= 7 else now.year - 1
           season = f"{season_start}-{season_start + 1}"
-          base = "https://www.thesportsdb.com/api/v1/json/3"
+          base = "https://www.thesportsdb.com/api/v1/json/123"
           urls = {
               "next.json": f"{base}/eventsnextleague.php?id=4328",
               "past.json": f"{base}/eventspastleague.php?id=4328",
