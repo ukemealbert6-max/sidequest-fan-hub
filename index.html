@@ -134,6 +134,9 @@
     .fixture-league { color: var(--muted); font-size: 10px; }
     .fixture-score { color: var(--lime); font-weight: 700; white-space: nowrap; }
     .football-status { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .football-sources { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+    .football-sources a { color: var(--lime); font-size: 11px; font-weight: 700; text-decoration: none; }
+    .football-sources a:hover { text-decoration: underline; }
     .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #79e4a2; margin-right: 5px; }
     .watch-links { display: flex; flex-wrap: wrap; gap: 12px; }
     .watch-link { display: inline-flex; color: var(--lime); font-size: 11px; font-weight: 700; margin-top: 9px; text-decoration: none; }
@@ -322,6 +325,10 @@
       <section class="page" id="page-football">
         <h1>Football, at a glance</h1>
         <p class="page-intro">Current Premier League fixtures, scores, and standings. Refreshes every five minutes; score updates may be delayed by the data provider.</p>
+        <div class="football-sources">
+          <a href="https://www.premierleague.com/fixtures" target="_blank" rel="noopener noreferrer">Premier League official fixtures ↗</a>
+          <a href="https://www.espn.com/soccer/scoreboard/_/league/eng.1" target="_blank" rel="noopener noreferrer">ESPN live scores ↗</a>
+        </div>
         <div class="football-layout">
           <div class="card">
             <div class="card-header"><h2>Premier League table</h2><span class="subtle">Current season</span></div>
@@ -620,9 +627,29 @@
       }).sort((a, b) => a.date - b.date);
     }
     async function fetchJson(url) {
-      const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error(`Football data request failed (${response.status}).`);
-      return response.json();
+      const attempts = [
+        url,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
+      ];
+      let lastError;
+      for (const attempt of attempts) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 9000);
+        try {
+          const response = await fetch(attempt, {
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+            signal: controller.signal
+          });
+          if (!response.ok) throw new Error(`Football data request failed (${response.status}).`);
+          return await response.json();
+        } catch (error) {
+          lastError = error;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      }
+      throw lastError || new Error("Football data providers could not be reached.");
     }
     async function refreshFootball() {
       if (footballData.refreshing) return;
