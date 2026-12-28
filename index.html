@@ -419,7 +419,7 @@
       predictions: []
     };
     const FOOTBALL_API = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1";
-    const footballData = { clubs: [], fixtures: [], refreshing: false, updatedAt: null, errors: [] };
+    const footballData = { clubs: [], fixtures: [], refreshing: false, updatedAt: null, source: "", errors: [] };
     let state;
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -520,10 +520,15 @@
       $("#all-fixtures").innerHTML = footballData.fixtures.length
         ? footballData.fixtures.map(fixtureMarkup).join("")
         : `<div class="empty">${footballData.errors.length ? "Could not load live fixtures. Check your connection and refresh." : "Loading fixtures…"}</div>`;
+      const updateTime = footballData.updatedAt
+        ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(footballData.updatedAt)
+        : "";
       const updateText = footballData.refreshing
-        ? "Updating live data…"
+        ? footballData.updatedAt ? `Checking live feed · data as of ${updateTime}` : "Loading live football…"
         : footballData.updatedAt
-          ? `Updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(footballData.updatedAt)}${footballData.errors.length ? " · partial data" : ""}`
+          ? footballData.errors.length
+            ? `Showing ${footballData.source} data from ${updateTime} · live refresh unavailable`
+            : `Live data · updated ${updateTime}`
           : footballData.errors.length ? "Live data unavailable" : "Loading live football…";
       $("#football-meta").textContent = updateText;
       $("#refresh-football").disabled = footballData.refreshing;
@@ -651,6 +656,29 @@
       }
       throw lastError || new Error("Football data providers could not be reached.");
     }
+    async function loadScheduledSnapshot() {
+      try {
+        const [scoreboard, standings, metadata] = await Promise.all([
+          fetchLocalJson("./data/scoreboard.json"),
+          fetchLocalJson("./data/standings.json"),
+          fetchLocalJson("./data/updated.json")
+        ]);
+        footballData.fixtures = parseFixtures(scoreboard);
+        footballData.clubs = parseStandings(standings);
+        const snapshotTime = new Date(metadata.updatedAt);
+        if (Number.isNaN(snapshotTime.getTime())) throw new Error("The football snapshot timestamp is invalid.");
+        footballData.updatedAt = snapshotTime;
+        footballData.source = "scheduled";
+      } catch (error) {
+        console.info("No scheduled football snapshot is available yet.", error);
+      }
+      renderAll();
+    }
+    async function fetchLocalJson(path) {
+      const response = await fetch(`${path}?v=${Date.now()}`, { cache: "no-store", headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error(`Scheduled football snapshot request failed (${response.status}).`);
+      return response.json();
+    }
     async function refreshFootball() {
       if (footballData.refreshing) return;
       footballData.refreshing = true;
@@ -672,12 +700,10 @@
           succeeded = true;
         } catch (error) {
           console.error("Could not read live fixtures.", error);
-          footballData.fixtures = [];
           footballData.errors.push("fixtures");
         }
       } else {
         console.error("Could not load live fixtures.", results[0].reason);
-        footballData.fixtures = [];
         footballData.errors.push("fixtures");
       }
       if (results[1].status === "fulfilled") {
@@ -686,15 +712,16 @@
           succeeded = true;
         } catch (error) {
           console.error("Could not read live standings.", error);
-          footballData.clubs = [];
           footballData.errors.push("standings");
         }
       } else {
         console.error("Could not load live standings.", results[1].reason);
-        footballData.clubs = [];
         footballData.errors.push("standings");
       }
-      footballData.updatedAt = succeeded ? new Date() : null;
+      if (succeeded) {
+        footballData.updatedAt = new Date();
+        footballData.source = "live";
+      }
       footballData.refreshing = false;
       renderAll();
     }
@@ -810,7 +837,7 @@
     $("#today-label").textContent = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
     renderMatches();
     renderAll();
-    refreshFootball();
+    loadScheduledSnapshot().finally(refreshFootball);
     window.setInterval(refreshFootball, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && Date.now() - (footballData.updatedAt?.getTime() || 0) >= 5 * 60 * 1000) refreshFootball();

@@ -1,0 +1,113 @@
+name: Update Premier League data
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-football-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch current Premier League data
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import pathlib
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          now = datetime.datetime.now(datetime.timezone.utc)
+          start = (now - datetime.timedelta(days=7)).strftime("%Y%m%d")
+          end = (now + datetime.timedelta(days=30)).strftime("%Y%m%d")
+          base = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1"
+          urls = {
+              "scoreboard.json": f"{base}/scoreboard?{urllib.parse.urlencode({'limit': '100', 'dates': f'{start}-{end}'})}",
+              "standings.json": f"{base}/standings",
+          }
+
+          def get_json(url):
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Accept": "application/json",
+                      "User-Agent": "AnimeKickoff-LiveScores/1.0",
+                  },
+              )
+              last_error = None
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=20) as response:
+                          if response.status != 200:
+                              raise RuntimeError(f"Unexpected HTTP status {response.status}")
+                          return json.load(response)
+                  except Exception as error:
+                      last_error = error
+                      if attempt < 2:
+                          time.sleep(2)
+              raise RuntimeError(f"Could not fetch {url}: {last_error}")
+
+          def find_entries(value):
+              if isinstance(value, dict):
+                  standings = value.get("standings")
+                  if isinstance(standings, dict) and isinstance(standings.get("entries"), list):
+                      return standings["entries"]
+                  for key, child in value.items():
+                      if key not in ("entries", "standings"):
+                          entries = find_entries(child)
+                          if entries:
+                              return entries
+              elif isinstance(value, list):
+                  for child in value:
+                      entries = find_entries(child)
+                      if entries:
+                          return entries
+              return []
+
+          payloads = {name: get_json(url) for name, url in urls.items()}
+          if not isinstance(payloads["scoreboard.json"].get("events"), list):
+              raise RuntimeError("The scoreboard response did not contain an events list.")
+          if not find_entries(payloads["standings.json"]):
+              raise RuntimeError("The standings response did not contain table entries.")
+
+          output = pathlib.Path("data")
+          output.mkdir(exist_ok=True)
+          for filename, payload in payloads.items():
+              (output / filename).write_text(
+                  json.dumps(payload, separators=(",", ":")) + "\n",
+                  encoding="utf-8",
+              )
+          (output / "updated.json").write_text(
+              json.dumps({
+                  "updatedAt": now.isoformat(),
+                  "provider": "ESPN",
+              }, separators=(",", ":")) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Updated football snapshot at {now.isoformat()}")
+          PY
+      - name: Publish updated snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Football data has not changed."
+          else
+            git commit -m "Update Premier League data"
+            git push origin HEAD:main
+          fi
